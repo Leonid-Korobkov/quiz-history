@@ -1,440 +1,277 @@
 'use strict'
 import { quiz } from './questions.js'
-// Стартовый экран
-const quizStartScreen = document.querySelector('.quiz__screen-start')
-const quizSelectQuizList = document.querySelector('.select-quiz__list')
 
-// Квиз и вопросы
-const quizQuestionContainer = document.querySelector('.quiz__question-container')
-const quizQuestionTitle = document.querySelector('.quiz__title_question')
-const quizQuestionImageContainer = document.querySelector('.quiz__image')
-const quizQuestionListAnswers = document.querySelector('.quiz__list')
-const quizButtonQuestion = document.querySelector('.quiz__button_question')
-const quizQuestionButtonWrapper = document.querySelector('.quiz__button-wrapper_question')
+const $ = id => document.getElementById(id)
+const screens = [$('start-screen'), $('question-screen'), $('result-screen')]
+const form = $('answer-form')
+const audio = $('timer-audio')
+const progress = $('progress')
+const timeLabel = $('time-left')
+const timeBox = $('timer')
+const secondsPerQuestion = 30
+const shortTitles = ['Послевоенное восстановление', 'Сталин и его окружение', 'Реформы Хрущёва']
+const letters = ['А', 'Б', 'В', 'Г', 'Д', 'Е']
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let session = null
+let tick = null
+let deadline = 0
+let warned = false
+let muted = false
+let lastChapter = null
 
-// Прогресс бар
-const quizProgressFill = document.querySelector('.quiz__progress-fill')
-const quizProgressCurrentNumber = document.querySelector('.quiz__progress-question_current')
-const quizProgressAmountNumber = document.querySelector('.quiz__progress-question_amount')
+$('year').textContent = new Date().getFullYear()
 
-const quizTimeLeft = document.querySelector('.quiz__time-left')
-
-// Экран с результатами
-const quizResultScreen = document.querySelector('.quiz__result-screen')
-const quizButtonRestart = document.querySelector('.quiz__button_restart')
-const quizButtonToStartScreen = document.querySelector('.quiz__button_to-start-screen')
-const resultScreenTitle = document.querySelector('.result-screen__title')
-const resultScreenDescr = document.querySelector('.result-screen__descr')
-const resultScreenTable = document.querySelector('.quiz__table-result')
-const resultScreenListAnswers = document.querySelector('.quiz__result-question-list')
-const footerYear = document.querySelector('.version')
-
-const audio = document.getElementsByTagName('audio')[0]
-
-if (footerYear) {
-  footerYear.textContent = new Date().getFullYear()
+function shuffled(items) {
+  const values = [...items]
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[values[i], values[j]] = [values[j], values[i]]
+  }
+  return values
 }
 
-/**
- * Функция для плавной смены экранов с анимацией ухода и появления
- * @param {HTMLElement} screenToShow - Экран, который нужно показать
- * @param {HTMLElement[]} screensToHide - Массив экранов, которые нужно скрыть
- */
-async function changeScreen(screenToShow, screensToHide = []) {
-  // 1. Запускаем анимацию ухода для всех видимых экранов из списка
-  const exitPromises = screensToHide.map(screen => {
-    if (screen.classList.contains('visible')) {
-      screen.classList.add('exiting');
-      return new Promise(resolve => {
-        screen.addEventListener('animationend', () => {
-          screen.classList.remove('visible', 'exiting');
-          resolve();
-        }, { once: true });
-      });
-    }
-  }).filter(Boolean);
-
-  // Ждем пока все текущие экраны закончат анимацию исчезновения
-  if (exitPromises.length > 0) {
-    await Promise.all(exitPromises);
-  } else {
-    // Если ничего не было активно, просто очищаем классы на всякий случай
-    screensToHide.forEach(s => s.classList.remove('visible', 'exiting'));
-  }
-
-  // 2. Показываем новый экран
-  if (screenToShow) {
-    screenToShow.classList.add('visible');
-  }
-}
-
-function renderQuizItemsOnStartScreen() {
-  const fragment = document.createDocumentFragment()
-  quiz.forEach(item => {
-    const quizItem = document.createElement('div')
-    quizItem.className = 'select-quiz__item'
-
-    const quizTitle = document.createElement('div')
-    quizTitle.className = 'select-quiz__title'
-    quizTitle.textContent = item.nameQuiz
-
-    const buttonWrapper = document.createElement('div')
-    buttonWrapper.className = 'select-quiz__button-wrapper'
-
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'quiz__button quiz__button_select-quiz'
-    button.textContent = 'начать'
-    button.setAttribute('aria-label', `Начать раздел: ${item.nameQuiz}`)
-
-    buttonWrapper.append(button)
-    quizItem.append(quizTitle, buttonWrapper)
-    fragment.append(quizItem)
+function showScreen(screen, focus, scroll = true) {
+  screens.forEach(item => {
+    item.hidden = item !== screen
+    item.classList.remove('is-entering')
   })
-  quizSelectQuizList.append(fragment)
-}
-renderQuizItemsOnStartScreen()
-
-const quizButtonsStart = document.querySelectorAll('.quiz__button_select-quiz')
-
-let arrLoadedImages = []
-function generateLoadingImageHTML(numberQuiz, countQuestions) {
-  let listHTML = ``
-  for (let i = 0; i < countQuestions; i++) {
-    listHTML += `<link rel="prefetch" as="image" href="img/questions/${numberQuiz + 1}/${i + 1}.jpg">`
-  }
-  arrLoadedImages.push(numberQuiz)
-  return listHTML
+  if (!reduced.matches) screen.classList.add('is-entering')
+  if (scroll) window.scrollTo({ top: 0, behavior: 'instant' })
+  focus?.focus({ preventScroll: true })
 }
 
-let q
-quizButtonsStart.forEach((button, index) => {
-  button.addEventListener('click', e => {
-    e.preventDefault()
-    changeScreen(quizQuestionContainer, [quizResultScreen, quizStartScreen]);
-
-    q = new InitQuiz(index)
-    if (!arrLoadedImages.includes(index)) {
-      document.head.insertAdjacentHTML('beforeend', generateLoadingImageHTML(index, quiz[index]['questions'].length))
-    }
-    q.resetQuizResults()
-    q.randomQuestions()
-    q.renderQuestion()
-    // q.animateScrollTo()
-  })
-})
-
-class InitQuiz {
-  constructor(indexCurrentQuiz) {
-    this.indexCurrentQuiz = indexCurrentQuiz
-    // Переменные игры
-    this.questions = quiz[this.indexCurrentQuiz]['questions']
-    this.questionIndex = 0
-    this.userScore = 0
-    this.countQuestions = this.questions.length
-
-    // Таймер
-    this.amountTimeSeconds = 30
-    this.userPassingTime = 0
-    this.totalTime = this.amountTimeSeconds * this.countQuestions
-    this.countTimeSeconds = this.amountTimeSeconds
-    this.countdown
-  }
-
-  timerDisplay() {
-    quizTimeLeft.innerHTML = `${this.countTimeSeconds}с`
-    this.countdown = setInterval(() => {
-      this.countTimeSeconds--
-      quizTimeLeft.innerHTML = `${this.countTimeSeconds}с`
-      if (this.countTimeSeconds == 3) {
-        audio.play()
-      }
-      if (this.countTimeSeconds == 0) {
-        this.userPassingTime += this.amountTimeSeconds - parseInt(quizTimeLeft.textContent)
-        this.questionIndex++
-        this.renderQuestion()
-      }
-    }, 1000)
-  }
-
-  resetQuizResults() {
-    clearInterval(this.countdown)
-    this.questionIndex = 0
-    this.userScore = 0
-    this.userPassingTime = 0
-
-    resultScreenTitle.innerHTML = ''
-    resultScreenDescr.innerHTML = ''
-    resultScreenTable.innerHTML = ''
-    resultScreenListAnswers.innerHTML = ''
-
-    for (let question of this.questions) {
-      question['isRightUserAnswer'] = false
-      question['userAnswer'] = null
-    }
-  }
-
-  checkAnswer() {
-    const selectedAnswerUser = quizQuestionListAnswers.querySelector('.quiz__item-answer:checked')
-    if (!selectedAnswerUser) {
-      quizQuestionButtonWrapper.classList.add('error')
-      setTimeout(() => {
-        quizQuestionButtonWrapper.classList.remove('error')
-      }, 2000)
-      return false
-    }
-    quizQuestionButtonWrapper.classList.remove('error')
-    this.questions[this.questionIndex]['userAnswer'] = selectedAnswerUser.value
-    if (this.questions[this.questionIndex]['correct'] === this.questions[this.questionIndex]['userAnswer']) {
-      this.questions[this.questionIndex]['isRightUserAnswer'] = true
-      this.userScore++
-    }
-
-    this.questionIndex++
-
-    return true
-  }
-
-  renderQuestion() {
-    // Нажатие кнопки на последнем вопросе
-    if (this.questionIndex === this.questions.length) {
-      this.renderProgressBar(true)
-      changeScreen(quizResultScreen, [quizQuestionContainer]);
-      this.renderResult()
-      return
-    }
-
-    let questionTitleText = this.questions[this.questionIndex]['question']
-    let questionImgHTML = `<img src="img/questions/${this.indexCurrentQuiz + 1}/${this.questions[this.questionIndex][
-      'numberImg'
-    ]}.jpg" alt="${questionTitleText}" width="640" height="480" decoding="async" fetchpriority="high">`
-
-    let questionListAnswersHTML = ``
-    this.questions[this.questionIndex]['answers'].forEach((item, i) => {
-      questionListAnswersHTML += `
-      <li class="quiz__item">
-        <input type="radio" name="answer" class="quiz__item-answer" id="quiz__item-answer_${i + 1}" value="${item}">
-        <label for="quiz__item-answer_${i + 1}">
-          <span>${item}</span>
-        </label>
-      </li>`
-    })
-
-    quizQuestionTitle.textContent = questionTitleText
-    quizQuestionImageContainer.innerHTML = questionImgHTML
-    quizQuestionListAnswers.innerHTML = questionListAnswersHTML
-
-    if (this.questionIndex === this.questions.length - 1) {
-      quizButtonQuestion.textContent = 'закончить'
-    } else {
-      quizButtonQuestion.textContent = 'ответить'
-    }
-
-    this.renderProgressBar()
-
-    this.countTimeSeconds = this.amountTimeSeconds
-    clearInterval(this.countdown)
-    this.timerDisplay()
-  }
-
-  renderProgressBar(isLastQuestion = false) {
-    if (!isLastQuestion) {
-      quizProgressAmountNumber.textContent = this.countQuestions
-      quizProgressCurrentNumber.textContent = this.questionIndex + 1
-      quizProgressFill.style.width = `${this.questionIndex / this.countQuestions * 100}%`
-    } else {
-      quizProgressFill.style.width = `${this.questionIndex / this.countQuestions * 100}%`
-    }
-  }
-
-  randomQuestions() {
-    this.questions.sort(() => Math.random() - 0.5)
-    for (const q of this.questions) {
-      q.answers.sort(() => Math.random() - 0.5)
-    }
-  }
-
-  renderResult() {
-    clearInterval(this.countdown)
-    audio.pause()
-    audio.currentTime = 0
-
-    const percentRightAnswers = (this.userScore / this.countQuestions * 100).toFixed()
-
-    let raiting = 0
-    if (percentRightAnswers > 85) {
-      resultScreenDescr.innerHTML = `<span>Сильный результат</span>Вы хорошо знаете тему «${quiz[
-        this.indexCurrentQuiz
-      ]['nameQuiz']}». Ошибок почти нет, значит даты, фамилии и общий контекст держатся в голове уверенно.`
-      resultScreenTitle.innerHTML = `${this.userScore} <span>из</span> ${this.countQuestions}`
-      raiting = 5
-    } else if (percentRightAnswers > 65) {
-      resultScreenDescr.innerHTML = `<span>Хорошо</span>По теме «${quiz[
-        this.indexCurrentQuiz
-      ]['nameQuiz']}» база есть. Где-то подвели детали, но общая картина понятна.`
-      resultScreenTitle.innerHTML = `${this.userScore} <span>из</span> ${this.countQuestions}`
-      raiting = 4
-    } else if (percentRightAnswers > 45) {
-      resultScreenDescr.innerHTML = `<span>Нормально, но есть пробелы</span>Часть вопросов по теме «${quiz[
-        this.indexCurrentQuiz
-      ][
-        'nameQuiz'
-      ]}» далась уверенно, но некоторые события и решения стоит повторить.`
-      resultScreenTitle.innerHTML = `${this.userScore} <span>из</span> ${this.countQuestions}`
-      raiting = 3
-    } else if (percentRightAnswers > 1) {
-      resultScreenDescr.innerHTML = `<span>Пока слабовато</span>В теме «${quiz[
-        this.indexCurrentQuiz
-      ][
-        'nameQuiz'
-      ]}» много путаницы. Посмотрите пояснения ниже, там видно, где именно просели ответы.`
-      resultScreenTitle.innerHTML = `${this.userScore} <span>из</span> ${this.countQuestions}`
-      raiting = 2
-    } else {
-      resultScreenDescr.innerHTML = `<span>Нужно повторить тему</span>Похоже, период 1945–1964 пока смешивается в одну кучу. Начните с пояснений к вопросам, а потом пройдите раздел еще раз.`
-      resultScreenTitle.innerHTML = `${this.userScore} <span>из</span> ${this.countQuestions}`
-      raiting = 1
-    }
-
-    function secondsToMinutes(seconds) {
-      seconds = Number(seconds)
-
-      let m = Math.floor(seconds % 3600 / 60)
-      let s = Math.floor(seconds % 3600 % 60)
-
-      return ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2)
-    }
-
-    const averageTime = Math.round(this.userPassingTime / this.countQuestions)
-
-    resultScreenTable.innerHTML = `
-      <tr>
-        <th>Правильные ответы</th>
-        <th>${this.userScore} из ${this.countQuestions}</th>
-      </tr>
-      <tr>
-        <td>Процент верных ответов</td>
-        <td>${percentRightAnswers}%</td>
-      </tr>
-      <tr>
-        <td>Время</td>
-        <td>${secondsToMinutes(this.userPassingTime)} из ${secondsToMinutes(this.totalTime)}</td>
-      </tr>
-      <tr>
-        <td>В среднем на вопрос</td>
-        <td>${secondsToMinutes(averageTime)} из ${secondsToMinutes(this.amountTimeSeconds)}</td>
-      </tr>
-      <tr>
-        <td>Оценка</td>
-        <td>${raiting}</td>
-      </tr>
-    `
-
-    resultScreenListAnswers.innerHTML = `<div class="result-question-list__title">Вопросы и ответы</div>`
-    this.questions.forEach((question, index) => {
-      let questionListAnswersHTML = ''
-
-      let templateAnswerItem = `
-        <li class="quiz__item %cssClass%">
-          <label>
-            <span>%title%</span>
-          </label>
-        </li>
-      `
-      // Применение ответам нужные стили
-      if (question['isRightUserAnswer']) {
-        for (let answer of question['answers']) {
-          if (answer !== question['correct']) {
-            questionListAnswersHTML += templateAnswerItem.replace('%cssClass%', 'quiz__item_answered').replace('%title%', answer)
-          } else {
-            questionListAnswersHTML += templateAnswerItem.replace('%cssClass%', 'quiz__item_right').replace('%title%', answer)
-          }
-        }
-      } else {
-        for (let answer of question['answers']) {
-          if (answer === question['correct']) {
-            questionListAnswersHTML += templateAnswerItem.replace('%cssClass%', 'quiz__item_suppose').replace('%title%', answer)
-          } else if (answer === question['userAnswer']) {
-            questionListAnswersHTML += templateAnswerItem.replace('%cssClass%', 'quiz__item_wrong').replace('%title%', answer)
-          } else {
-            questionListAnswersHTML += templateAnswerItem.replace('%cssClass%', 'quiz__item_answered').replace('%title%', answer)
-          }
-        }
-      }
-
-      const questionHTML = `
-        <div class="result-question-list__item">
-          <div class="quiz__question-wrapper">
-            <h4 class="quiz__title quiz__title_question main-title">${index + 1}) ${question['question']}</h4>
-            <div class="quiz__question">
-              <div class="quiz__image">
-                <img src="img/questions/${this.indexCurrentQuiz + 1}/${question['numberImg']}.jpg" alt="${question['question']}" width="640" height="480" loading="lazy" decoding="async">
-              </div>
-              <ul class="quiz__list">
-                ${questionListAnswersHTML}
-                <div class="result-question-list__answer-descr"><p class="result-question-list__answer-descr-title">Пояснение:</p>${question[
-                  'descrAnswer'
-                ]}</div>
-              </ul>
-            </div>
-          </div>
-        </div>
-        `
-      resultScreenListAnswers.insertAdjacentHTML('beforeend', questionHTML)
-    })
-  }
-
-  getHeaderHeightAndMargin() {
-    const questionTitle = document.querySelector('.quiz__question-container.visible .quiz__title_question')
-    const topOffset = 16
-
-    if (!questionTitle) {
-      return 0
-    }
-
-    return Math.max(0, questionTitle.getBoundingClientRect().top + window.scrollY - topOffset)
-  }
-
-  animateScrollTo() {
-    window.scrollTo({
-      top: this.getHeaderHeightAndMargin(),
-      left: 0,
-      behavior: 'smooth'
-    })
-  }
+function stopAudio() {
+  audio.pause()
+  audio.currentTime = 0
 }
 
-// Cлушатели событий на кнопки (начало игры, следующий вопрос, повтор игры)
-quizButtonQuestion.addEventListener('click', function(e) {
-  e.preventDefault()
-  if (q.checkAnswer()) {
-    q.userPassingTime += q.amountTimeSeconds - parseInt(quizTimeLeft.textContent)
-    q.renderQuestion()
+function stopTimer() {
+  clearInterval(tick)
+  tick = null
+  stopAudio()
+}
 
-    // Выключению звука
-    audio.pause()
-    audio.currentTime = 0
-    q.animateScrollTo()
+function clockText(seconds) {
+  const m = String(Math.floor(seconds / 60)).padStart(2, '0')
+  const s = String(Math.floor(seconds % 60)).padStart(2, '0')
+  return m + ':' + s
+}
+
+function updateTimer() {
+  if (!session) return
+  const remaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000))
+  timeLabel.textContent = clockText(remaining)
+  timeBox.classList.toggle('urgent', remaining <= 5)
+  timeBox.setAttribute('aria-label', 'Осталось ' + remaining + ' секунд')
+  if (remaining <= 3 && remaining > 0 && !warned && !muted) {
+    warned = true
+    audio.play().catch(() => {})
   }
-})
-quizButtonRestart.addEventListener('click', function(e) {
-  e.preventDefault()
-  q.resetQuizResults()
-  q.randomQuestions()
-  q.renderQuestion()
-  changeScreen(quizQuestionContainer, [quizResultScreen, quizStartScreen]);
-  q.animateScrollTo()
-})
-quizButtonToStartScreen.addEventListener('click', function(e) {
-  e.preventDefault()
-  q.resetQuizResults()
-  changeScreen(quizStartScreen, [quizResultScreen, quizQuestionContainer]);
-  q.animateScrollTo()
-})
+  if (remaining === 0) submitAnswer(null, true)
+}
 
-const quizButtonExit = document.querySelector('.quiz__button_exit');
-quizButtonExit.addEventListener('click', function(e) {
-  e.preventDefault()
-  q.resetQuizResults()
-  changeScreen(quizStartScreen, [quizResultScreen, quizQuestionContainer]);
+function startTimer() {
+  stopTimer()
+  deadline = performance.now() + secondsPerQuestion * 1000
+  warned = false
+  timeBox.classList.remove('urgent')
+  timeLabel.textContent = clockText(secondsPerQuestion)
+  timeBox.setAttribute('aria-label', 'Осталось 30 секунд')
+  tick = setInterval(updateTimer, 150)
+}
+
+function startQuiz(index, trigger = lastChapter) {
+  stopTimer()
+  lastChapter = trigger
+  const original = quiz[index]
+  session = {
+    topic: index,
+    index: 0,
+    score: 0,
+    totalTime: 0,
+    questions: shuffled(original.questions).map(q => ({ ...q, answers: shuffled(q.answers), userAnswer: null, isRightUserAnswer: false }))
+  }
+  $('current-topic').textContent = shortTitles[index]
+  showScreen($('question-screen'))
+  renderQuestion()
+}
+
+function createAnswer(answer, i) {
+  const label = document.createElement('label')
+  label.className = 'answer'
+  const input = document.createElement('input')
+  input.type = 'radio'
+  input.name = 'answer'
+  input.value = answer
+  const content = document.createElement('span')
+  const letter = document.createElement('span')
+  letter.className = 'answer-letter'
+  letter.setAttribute('aria-hidden', 'true')
+  letter.textContent = letters[i] || String(i + 1)
+  const text = document.createElement('span')
+  text.className = 'answer-text'
+  text.textContent = answer
+  content.append(letter, text)
+  label.append(input, content)
+  return label
+}
+
+function renderQuestion() {
+  const { questions, index, topic } = session
+  if (index >= questions.length) return renderResult()
+  const question = questions[index]
+  $('question-title').textContent = question.question
+  $('question-image').src = 'img/questions/' + (topic + 1) + '/' + question.numberImg + '.jpg'
+  $('question-image').alt = 'Иллюстрация к историческому вопросу'
+  $('answers').replaceChildren(...question.answers.map(createAnswer))
+  $('answer-error').hidden = true
+  $('confirm-answer').firstChild.textContent = index === questions.length - 1 ? 'Завершить раздел ' : 'Подтвердить ответ '
+  $('question-counter').textContent = 'Вопрос ' + String(index + 1).padStart(2, '0') + ' / ' + questions.length
+  progress.setAttribute('aria-valuemax', String(questions.length))
+  progress.setAttribute('aria-valuenow', String(index + 1))
+  $('progress-fill').style.width = ((index + 1) / questions.length * 100) + '%'
+  if (!reduced.matches) {
+    const layout = $('question-layout')
+    layout.getAnimations().forEach(animation => animation.cancel())
+    layout.animate([{ opacity: 0.3, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' })
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  $('question-title').focus({ preventScroll: true })
+  startTimer()
+}
+
+function submitAnswer(answer, timedOut = false) {
+  if (!session || tick === null || session.index >= session.questions.length) return
+  const elapsed = timedOut ? secondsPerQuestion : Math.min(secondsPerQuestion, Math.max(0, Math.round((performance.now() - (deadline - secondsPerQuestion * 1000)) / 1000)))
+  stopTimer()
+  const question = session.questions[session.index]
+  question.userAnswer = answer
+  question.isRightUserAnswer = answer === question.correct
+  if (question.isRightUserAnswer) session.score++
+  session.totalTime += elapsed
+  session.index++
+  renderQuestion()
+}
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  const selected = form.querySelector('input:checked')
+  if (!selected) {
+    $('answer-error').hidden = false
+    form.querySelector('input')?.focus()
+    return
+  }
+  const timedOut = performance.now() >= deadline
+  submitAnswer(timedOut ? null : selected.value, timedOut)
+})
+form.addEventListener('change', () => { $('answer-error').hidden = true })
+
+function answerInfo(label, text, state = '') {
+  const item = document.createElement('div')
+  item.className = state
+  const key = document.createElement('strong')
+  key.textContent = label
+  const val = document.createElement('span')
+  val.textContent = text
+  item.append(key, val)
+  return item
+}
+function reviewItem(question, index, topic) {
+  const item = document.createElement('details')
+  item.className = 'review-item'
+  item.dataset.correct = String(question.isRightUserAnswer)
+  const summary = document.createElement('summary')
+  const number = document.createElement('span')
+  number.className = 'review-index'
+  number.textContent = String(index + 1).padStart(2, '0')
+  const title = document.createElement('span')
+  title.className = 'review-question'
+  title.textContent = question.question
+  const status = document.createElement('span')
+  status.className = 'review-status'
+  status.textContent = question.isRightUserAnswer ? 'Верно' : question.userAnswer === null ? 'Нет ответа' : 'Неверно'
+  const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  chevron.setAttribute('viewBox', '0 0 24 24')
+  chevron.setAttribute('class', 'review-chevron')
+  chevron.setAttribute('aria-hidden', 'true')
+  chevron.innerHTML = '<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+  summary.append(number, title, status, chevron)
+  const content = document.createElement('div')
+  content.className = 'review-content'
+  const media = document.createElement('figure')
+  media.className = 'review-image'
+  const image = document.createElement('img')
+  image.src = 'img/questions/' + (topic + 1) + '/' + question.numberImg + '.jpg'
+  image.alt = 'Иллюстрация к историческому вопросу'
+  image.width = 640
+  image.height = 480
+  image.loading = 'lazy'
+  image.decoding = 'async'
+  media.append(image)
+  const panel = document.createElement('div')
+  const answers = document.createElement('div')
+  answers.className = 'review-answers'
+  answers.append(answerInfo('Ваш ответ', question.userAnswer ?? 'Время истекло', question.isRightUserAnswer ? 'correct' : 'wrong'))
+  if (!question.isRightUserAnswer) answers.append(answerInfo('Правильный ответ', question.correct, 'correct'))
+  const explanation = document.createElement('div')
+  explanation.className = 'explanation'
+  const header = document.createElement('h3')
+  header.textContent = 'Пояснение'
+  const body = document.createElement('div')
+  // Explanation markup is maintained locally in the original questions.js.
+  body.innerHTML = question.descrAnswer
+  explanation.append(header, body)
+  panel.append(answers, explanation)
+  content.append(media, panel)
+  item.append(summary, content)
+  return item
+}
+
+function renderResult() {
+  stopTimer()
+  const { questions, score, topic, totalTime } = session
+  const percent = Math.round(score / questions.length * 100)
+  const grade = percent > 85 ? 5 : percent > 65 ? 4 : percent > 45 ? 3 : percent > 1 ? 2 : 1
+  $('result-topic').textContent = shortTitles[topic]
+  $('result-score').textContent = score
+  $('result-total').textContent = questions.length
+  $('result-message').textContent = percent > 85 ? 'Отличный результат. Вы хорошо знаете эту тему.' : percent > 65 ? 'Хороший результат. Разберите вопросы, в которых ошиблись.' : 'Есть что повторить. Ниже собраны правильные ответы и пояснения к каждому вопросу.'
+  $('result-percent').textContent = percent + '%'
+  $('result-time').textContent = clockText(totalTime)
+  $('result-average').textContent = clockText(Math.round(totalTime / questions.length))
+  $('result-grade').textContent = grade
+  const items = questions.map((question, index) => reviewItem(question, index, topic))
+  $('review-list').replaceChildren(...items)
+  $('expand-all').textContent = 'Раскрыть все'
+  showScreen($('result-screen'), $('result-title'))
+}
+
+function returnToStart() {
+  stopTimer()
+  session = null
+  showScreen($('start-screen'), lastChapter)
+}
+document.querySelectorAll('[data-quiz]').forEach(button => button.addEventListener('click', () => startQuiz(Number(button.dataset.quiz), button)))
+$('exit-quiz').addEventListener('click', returnToStart)
+$('result-exit').addEventListener('click', returnToStart)
+$('choose-section').addEventListener('click', returnToStart)
+$('restart-quiz').addEventListener('click', () => { if (session) startQuiz(session.topic) })
+$('expand-all').addEventListener('click', () => {
+  const items = [...$('review-list').querySelectorAll('details')]
+  const open = items.some(item => !item.open)
+  items.forEach(item => { item.open = open })
+  $('expand-all').textContent = open ? 'Свернуть все' : 'Раскрыть все'
+})
+$('sound-toggle').addEventListener('click', () => {
+  muted = !muted
+  $('sound-toggle').setAttribute('aria-pressed', String(muted))
+  $('sound-toggle').setAttribute('aria-label', muted ? 'Включить звуковой сигнал' : 'Выключить звуковой сигнал')
+  if (muted) stopAudio()
+})
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tick !== null) updateTimer() })
+window.addEventListener('pagehide', stopTimer)
+window.addEventListener('pageshow', event => {
+  if (event.persisted && session && !$('question-screen').hidden) {
+    tick = setInterval(updateTimer, 150)
+    updateTimer()
+  }
 })

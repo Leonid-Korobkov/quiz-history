@@ -16,17 +16,10 @@
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="googlebot" content="index, follow, max-image-preview:large" />
   <meta name="author" content="Коробков Леонид" />
-  <meta name="copyright" lang="ru" content="ИП-21-3 Коробков Леонид" />
-  <meta name="theme-color" content="#472925">
+  <meta name="copyright" lang="ru" content="Коробков Леонид" />
+  <meta name="theme-color" content="#f7f6f1">
   <meta name="application-name" content="Архив Эпохи">
   <meta name="apple-mobile-web-app-title" content="Архив Эпохи">
-
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Oswald:wght@500;600;700&display=swap"
-    rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 
@@ -61,8 +54,8 @@
   <meta property="og:description"
     content="Интерактивный исторический архив и квиз. Проверьте знания о периоде восстановления СССР, оттепели и холодной войне.">
   <meta property="og:image" content="https://leonid-korobkov.github.io/quiz-history/img/og-preview.jpg">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="1024">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Исторический квиз Архив Эпохи: СССР 1945–1964">
   <meta property="og:site_name" content="Архив Эпохи">
 
@@ -102,165 +95,104 @@
 </head>
 
 <body>
+  <a class="skip" href="#main-content">Перейти к содержимому</a>
   <div class="app-container">
-    <!-- Header -->
     <header class="header">
       <div class="header__inner">
-        <div class="header__logo">
-          <span class="logo__year">СССР 1945–1964</span>
-        </div>
+        <a class="wordmark" href="./" aria-label="Архив эпохи, главная">Архив эпохи</a>
+        <span class="header-caption">Исторический квиз</span>
+        <span class="header-date">1945—1964</span>
       </div>
     </header>
-
     <main class="page" id="main-content">
-      <section class="quiz" aria-labelledby="start-title">
-        <!-- START SCREEN -->
-        <div class="quiz__screen-start visible">
-          <div class="start-content">
-            <div class="start-header">
-              <span class="period-badge">1945–1964</span>
-              <h1 class="main-title" id="start-title">СССР после войны</h1>
-              <p class="subtitle">Послевоенные годы, борьба за власть и первые годы оттепели</p>
-            </div>
-
-            <div class="description-grid">
-              <div class="description-block">
-                <p class="quiz__descr">Это короткий квиз по истории СССР с 1945 по 1964 год. Вопросы идут по событиям,
-                  людям и решениям, которые обычно попадаются в этой теме.</p>
-                <p class="quiz__descr">Выберите раздел, отвечайте по памяти и сверяйте ответы с пояснениями после
-                  прохождения.</p>
-              </div>
-              <div class="rules-block">
-                <span class="rules-label">Как идет квиз</span>
-                <ul class="quiz__descr-list">
-                  <li class="quiz__descr-item">15 вопросов в разделе</li>
-                  <li class="quiz__descr-item">30 секунд на ответ</li>
-                  <li class="quiz__descr-item">Пояснения в конце</li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="quiz__select-wrapper">
-              <span class="section-label">Выберите раздел</span>
-              <div class="select-quiz__list">
-                <!-- JS injects items here -->
-              </div>
-              <noscript>
-                <p class="noscript-message">Для прохождения квиза включите JavaScript. Темы: восстановление после войны,
-                  борьба за власть, оттепель и внешняя политика СССР.</p>
-              </noscript>
-              <div class="seo-summary" aria-label="Темы исторического квиза">
-                <h2>Исторический тест по СССР 1945–1964 годов</h2>
-                <p>Вопросы охватывают послевоенное восстановление, поздний сталинский период, приход Хрущева, реформы
-                  оттепели, международные кризисы и ключевые решения советского руководства.</p>
-              </div>
+      <section id="start-screen" class="screen start-screen" aria-labelledby="start-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="period">1945—1964</p>
+            <h1 id="start-title">СССР<br> после войны</h1>
+            <p class="subtitle">Послевоенное восстановление, борьба за власть и реформы оттепели.</p>
+            <p class="hero-description">Проверьте, как хорошо вы знаете эти девятнадцать лет советской истории.</p>
+            <div class="quiz-facts" aria-label="Правила квиза">
+              <div><strong>3</strong><span>раздела</span></div>
+              <div><strong>15</strong><span>вопросов в разделе</span></div>
+              <div><strong>30 с</strong><span>на ответ</span></div>
             </div>
           </div>
+          <figure class="hero-photo">
+            <img src="img/archive/moscow-1960.webp" width="1010" height="570" alt="Вид на Новинский бульвар и высотное здание на Кудринской площади, Москва, 1960 год" fetchpriority="high" decoding="async">
+            <figcaption><span>Москва, 3 июня 1960 года</span><span>Н. Грановский · <a href="https://www.mos.ru/news/item/29078073/" target="_blank" rel="noopener">Главархив Москвы / Mos.ru</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></figcaption>
+          </figure>
         </div>
 
-        <!-- QUESTION SCREEN -->
-        <div class="quiz__question-container">
-          <div class="quiz-interface">
-            <div class="quiz-header-panel">
-              <button type="button" class="quiz__button_exit">
-                <span class="icon">✕</span> Выйти
-              </button>
-              <div class="quiz__timer">
-                <span class="timer-label">Осталось</span>
-                <span class="quiz__time-left" aria-live="polite">30с</span>
-              </div>
-            </div>
-
-            <div class="quiz-progress-bar">
-              <div class="quiz-progress-info">
-                <span class="progress-label">Вопрос</span>
-                <div class="progress-numbers">
-                  <span class="quiz__progress-question_current">1</span>
-                  <span class="separator">/</span>
-                  <span class="quiz__progress-question_amount">10</span>
-                </div>
-              </div>
-              <div class="quiz__progress">
-                <div class="quiz__progress-fill"></div>
-              </div>
-            </div>
-
-            <div class="quiz__question-wrapper">
-              <div class="question-content">
-                <h2 class="quiz__title quiz__title_question main-title"></h2>
-
-                <div class="quiz__question">
-                  <div class="quiz__image-box">
-                    <div class="quiz__image">
-                      <!-- Image injected here -->
-                    </div>
-                  </div>
-
-                  <div class="answers-box">
-                    <ul class="quiz__list">
-                      <!-- Answers injected here -->
-                    </ul>
-                    <div class="quiz__button-wrapper_question">
-                      <button type="button" class="quiz__button quiz__button_question">ПОДТВЕРДИТЬ</button>
-                      <div class="quiz__error-message">Выберите вариант ответа</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section class="chapters" aria-labelledby="chapters-title">
+          <div class="section-heading">
+            <h2 id="chapters-title">Выберите раздел</h2>
+            <p>45 вопросов с пояснениями</p>
           </div>
-        </div>
-
-        <!-- RESULT SCREEN -->
-        <div class="quiz__result-screen result-screen">
-          <div class="result-content">
-            <div class="result-header">
-              <span class="result-label">Итог</span>
-              <h2 class="result-screen__title"></h2>
-              <div class="result-screen__descr"></div>
-            </div>
-
-            <!-- The JS writes a TABLE here. We will style it heavily in CSS. -->
-            <div class="stats-container">
-              <table class="quiz__table-result"></table>
-            </div>
-
-            <div class="result-details">
-              <span class="section-label">Ответы и пояснения</span>
-              <div class="quiz__result-question-list result-question-list">
-                <!-- JS fills this -->
-              </div>
-            </div>
-
-            <div class="quiz__buttons-wrapper">
-              <button type="button" class="quiz__button quiz__button_restart">Начать заново</button>
-              <button type="button" class="quiz__button quiz__button_to-start-screen">К списку разделов</button>
-            </div>
+          <div class="chapter-list" id="chapter-list">
+            <button type="button" class="chapter" data-quiz="0">
+              <span class="chapter-number">01</span>
+              <img src="img/questions/1/4.jpg" width="1020" height="671" alt="" loading="lazy" decoding="async">
+              <span class="chapter-copy"><span class="chapter-title">Послевоенное восстановление</span><span class="chapter-description">Экономика СССР, промышленность и сельское хозяйство.</span></span>
+              <span class="chapter-action">Начать <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+            </button>
+            <button type="button" class="chapter" data-quiz="1">
+              <span class="chapter-number">02</span>
+              <img src="img/questions/2/1.jpg" width="700" height="461" alt="" loading="lazy" decoding="async">
+              <span class="chapter-copy"><span class="chapter-title">Сталин и его окружение</span><span class="chapter-description">Советское руководство и борьба за власть.</span></span>
+              <span class="chapter-action">Начать <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+            </button>
+            <button type="button" class="chapter" data-quiz="2">
+              <span class="chapter-number">03</span>
+              <img src="img/archive/cheryomushki-1958.webp" width="640" height="405" alt="" loading="lazy" decoding="async">
+              <span class="chapter-copy"><span class="chapter-title">Реформы Хрущёва</span><span class="chapter-description">Оттепель, преобразования и незавершённые реформы.</span></span>
+              <span class="chapter-action">Начать <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+            </button>
           </div>
-        </div>
-
-        <!-- Audio -->
-        <audio preload="none">
-          <source src="sound/sound-timer.mp3" type="audio/mpeg">
-        </audio>
+          <p class="credit">Фото раздела 03: Новые Черёмушки, август 1958. Б. Трепетов, В. Мастюков · <a href="https://www.mos.ru/news/item/75030073/" target="_blank" rel="noopener">Главархив Москвы / Mos.ru</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+          <noscript><p class="noscript-message">Для прохождения квиза включите JavaScript.</p></noscript>
+        </section>
       </section>
+
+      <section id="question-screen" class="screen question-screen" aria-labelledby="question-title" hidden>
+        <div class="quiz-top">
+          <button type="button" class="text-button exit-button" id="exit-quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"/></svg> К разделам</button>
+          <span class="current-topic" id="current-topic"></span>
+          <button type="button" class="text-button sound-button" id="sound-toggle" aria-pressed="false" aria-label="Выключить звуковой сигнал"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 5 6m0-6-5 6"/></svg></button>
+        </div>
+        <div class="progress-panel">
+          <div class="progress-group">
+            <span class="question-counter" id="question-counter">Вопрос 01 / 15</span>
+            <div class="progress" role="progressbar" aria-label="Вопросы квиза" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" id="progress"><div id="progress-fill"></div></div>
+          </div>
+          <div class="timer" id="timer" role="timer" aria-label="Оставшееся время"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m-3 0v3"/></svg><span id="time-left">00:30</span></div>
+        </div>
+        <div class="question-layout" id="question-layout">
+          <h2 id="question-title" tabindex="-1"></h2>
+          <figure class="question-photo"><img id="question-image" alt="" width="640" height="480" decoding="async"><figcaption>Иллюстрация к вопросу</figcaption></figure>
+          <form id="answer-form" class="question-form" aria-labelledby="question-title">
+            <fieldset class="answer-fieldset"><legend class="sr-only">Варианты ответа</legend><div class="answers" id="answers"></div></fieldset>
+            <div class="answer-actions">
+              <p class="answer-error" role="alert" id="answer-error" hidden>Выберите вариант ответа</p>
+              <button type="submit" class="primary-button" id="confirm-answer">Подтвердить ответ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="result-screen" class="screen result-screen" aria-labelledby="result-title" hidden>
+        <div class="quiz-top"><button type="button" class="text-button" id="result-exit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"/></svg> К разделам</button><span class="current-topic" id="result-topic"></span></div>
+        <div class="result-summary">
+          <div><p class="period">Итог прохождения</p><h2 id="result-title" tabindex="-1"><span id="result-score">0</span><span class="result-total"> из <span id="result-total">15</span></span></h2><p id="result-message"></p></div>
+          <dl class="result-stats"><div><dt>Верных ответов</dt><dd id="result-percent"></dd></div><div><dt>Время прохождения</dt><dd id="result-time"></dd></div><div><dt>В среднем на вопрос</dt><dd id="result-average"></dd></div><div><dt>Оценка</dt><dd id="result-grade"></dd></div></dl>
+        </div>
+        <div class="result-actions"><button type="button" class="primary-button" id="restart-quiz">Пройти ещё раз</button><button type="button" class="secondary-button" id="choose-section">Выбрать другой раздел</button></div>
+        <section class="review" aria-labelledby="review-title"><div class="section-heading"><h2 id="review-title">Ответы и пояснения</h2><button class="text-button" type="button" id="expand-all">Раскрыть все</button></div><div id="review-list"></div></section>
+      </section>
+      <audio id="timer-audio" preload="none"><source src="sound/sound-timer.mp3" type="audio/mpeg"></audio>
     </main>
-
-    <footer class="footer">
-      <div class="footer__inner">
-        <div class="footer-left">
-          <span>©
-            <span class="version">2026</span> KOROBKOV L.A.</span>
-
-        </div>
-        <div class="footer-right">
-          <span class="footer__p">Front-end Developer - <a class="footer__link"
-              href="https://github.com/Leonid-Korobkov">GitHub</a></span>
-        </div>
-      </div>
-    </footer>
+    <footer class="footer"><div class="footer__inner"><span>© <span id="year">2026</span> Леонид Коробков</span><a href="https://github.com/Leonid-Korobkov/quiz-history" target="_blank" rel="noopener">Исходный код на GitHub</a></div></footer>
   </div>
   <script type="module" src="app.js"></script>
 </body>
-
 </html>
